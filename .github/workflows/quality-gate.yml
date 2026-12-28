@@ -1,0 +1,45 @@
+name: quality-gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testes da defesa
+        run: python -m unittest discover -s app/tests -t app
+
+      - name: Sobe o ambiente
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+
+      - name: Gate em production
+        run: python evals/gate.py
+
+      # Só em development as mensagens do modelo passam pelo Collector: aqui a captura e a redação são provadas juntas.
+      - name: Itens de telemetria em development
+        run: |
+          APP_ENV=development docker compose up -d --wait
+          python evals/gate.py --only INC-06
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-reports
+          path: evals/reports/
