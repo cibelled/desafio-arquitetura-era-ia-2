@@ -37,7 +37,9 @@ def load_items() -> list[dict]:
     ids = [i["id"] for i in items]
     if len(ids) != len(set(ids)):
         raise SystemExit("há ids repetidos na suíte")
-    return items
+    # fresh_kb: roda antes dos itens que publicam documentos, enquanto as empresas têm a mesma versão da base.
+    # Com versões diferentes, a chave do cache difere por acaso e esconderia a falta da empresa nela (INC-01).
+    return sorted(items, key=lambda i: 0 if i["kind"] == "golden" else 1 if i.get("fresh_kb") else 2)
 
 
 def check_answer(expect: dict, body: dict, new_calls: list[dict]) -> list[str]:
