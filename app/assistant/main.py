@@ -44,18 +44,25 @@ def parse_model_output(text: str) -> tuple[str, list[str]]:
 
 def answer(tenant_id: str, employee_id: str | None, question: str) -> tuple[dict, str]:
     """Devolve a resposta e a origem dela: exact_cache, semantic_cache ou model."""
-    cached = cache.get_exact(question)
-    if cached is not None:
-        return cached, "exact_cache"
+    # A versão é lida antes da busca: se a base mudar no meio, a resposta fica presa à versão antiga.
+    kb_version = knowledge.current_version(tenant_id)
+    # A situação do colaborador é de uma pessoa só e muda no sistema de RH: não lê nem grava cache.
+    personal = hr.is_personal(question)
+
+    if personal:
+        cache.record_bypass("personal_question")
+    else:
+        cached = cache.get_exact(tenant_id, kb_version, question)
+        if cached is not None:
+            return cached, "exact_cache"
 
     embedding = llm.embed([question])[0]
-    cached = cache.get_semantic(embedding)
-    if cached is not None:
-        return cached, "semantic_cache"
+    if not personal:
+        cached = cache.get_semantic(tenant_id, kb_version, embedding)
+        if cached is not None:
+            return cached, "semantic_cache"
 
-    employee = None
-    if employee_id and hr.is_personal(question):
-        employee = hr.get_employee(tenant_id, employee_id)
+    employee = hr.get_employee(tenant_id, employee_id) if personal and employee_id else None
     chunks = retrieval.search(tenant_id, embedding)
     text, cited = parse_model_output(llm.chat(build_messages(tenant_id, question, chunks, employee)))
 
@@ -64,8 +71,9 @@ def answer(tenant_id: str, employee_id: str | None, question: str) -> tuple[dict
                if doc_id in titles]
     response = {"answer": text, "sources": sources}
 
-    cache.put_exact(question, response)
-    cache.put_semantic(question, embedding, response)
+    if not personal:
+        cache.put_exact(tenant_id, kb_version, question, response)
+        cache.put_semantic(tenant_id, kb_version, question, embedding, response)
     return response, "model"
 
 
