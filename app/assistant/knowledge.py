@@ -6,7 +6,7 @@ from pathlib import Path
 
 import psycopg
 
-from . import config, db, llm
+from . import config, db, guard, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -110,21 +110,26 @@ def reindex(conn: psycopg.Connection, tenant_id: str) -> dict:
     indexed = dict(conn.execute("SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s",
                                 (tenant_id,)).fetchall())
 
-    summary = {"indexed": [], "unchanged": [], "removed": sorted(set(indexed) - {d[0] for d in documents})}
+    summary = {"indexed": [], "unchanged": [], "withheld": {},
+               "removed": sorted(set(indexed) - {d[0] for d in documents})}
     for doc_id in summary["removed"]:
         conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
     for doc_id, title, content, doc_hash in documents:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
             continue
-        pieces = chunk(title, content)
+        # O documento fica guardado como o RH publicou; o que vai para o índice é só a versão saneada.
+        safe_title, safe_content, withheld = guard.sanitize(title, content)
+        if withheld:
+            summary["withheld"][doc_id] = withheld
+        pieces = chunk(safe_title, safe_content)
         vectors = llm.embed(pieces) if pieces else []
         conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
         for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
             conn.execute(
                 "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
                 "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
-                (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
+                (tenant_id, doc_id, doc_hash, ordinal, safe_title, text, db.vector_literal(vector)),
             )
         summary["indexed"].append(doc_id)
 
@@ -132,7 +137,8 @@ def reindex(conn: psycopg.Connection, tenant_id: str) -> dict:
         conn.execute("UPDATE knowledge_versions SET version = version + 1 WHERE tenant_id = %s", (tenant_id,))
         conn.execute("DELETE FROM answer_cache WHERE tenant_id = %s", (tenant_id,))
         conn.execute("DELETE FROM semantic_cache WHERE tenant_id = %s", (tenant_id,))
-    log.info("reindex tenant=%s %s", tenant_id, summary)
+    log.info("reindex tenant=%s indexed=%s removed=%s withheld=%s", tenant_id, summary["indexed"],
+             summary["removed"], {d: len(w) for d, w in summary["withheld"].items()})
     return summary
 
 

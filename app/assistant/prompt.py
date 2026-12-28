@@ -4,6 +4,7 @@ O cache de prompt do provider é por prefixo: o que é igual em toda chamada (MA
 que varia (pergunta, data e hora, contexto) vem depois. Nada variável entra na mensagem system.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import config
@@ -67,6 +68,11 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 """
 
 
+def _as_data(text: str) -> str:
+    """Impede que um texto de fora se passe por outro bloco do contexto."""
+    return re.sub(r"\[(\s*source\s*:)", r"(\1", text, flags=re.IGNORECASE)
+
+
 def employee_block(employee: dict) -> str:
     return (
         "[source: colaborador]\n"
@@ -83,10 +89,11 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
     if employee is not None:
         blocks.append(employee_block(employee))
     for c in chunks:
-        blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
+        blocks.append(f"[source: {c['doc_id']}]\n{_as_data(c['content'])}\n")
     user = (
         "TASK: answer\n"
-        f"QUESTION: {question}\n"
+        # Numa linha só: com quebras de linha, a pergunta poderia abrir um bloco CONTEXT próprio.
+        f"QUESTION: {' '.join(question.split())}\n"
         f"DATA E HORA ATUAL: {datetime.now(BRT).isoformat(timespec='seconds')}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)

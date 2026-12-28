@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -70,6 +70,13 @@ def answer(tenant_id: str, employee_id: str | None, question: str) -> tuple[dict
     sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                if doc_id in titles]
     response = {"answer": text, "sources": sources}
+
+    with telemetry.span("guard.output") as span:
+        reason = guard.violation(text)
+        span.set_attribute("app.guard.blocked", reason is not None)
+        if reason is not None:
+            span.set_attribute("app.guard.reason", reason)
+            return {"answer": guard.BLOCKED_ANSWER, "sources": []}, "model"
 
     if not personal:
         cache.put_exact(tenant_id, kb_version, question, response)
