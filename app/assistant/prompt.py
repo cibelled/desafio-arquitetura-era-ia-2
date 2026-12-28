@@ -1,4 +1,8 @@
-"""Montagem das mensagens enviadas ao modelo."""
+"""Montagem das mensagens enviadas ao modelo.
+
+O cache de prompt do provider é por prefixo: o que é igual em toda chamada (MANUAL) vem primeiro, e o
+que varia (pergunta, data e hora, contexto) vem depois. Nada variável entra na mensagem system.
+"""
 
 from datetime import datetime, timedelta, timezone
 
@@ -63,11 +67,6 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 """
 
 
-def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
-
-
 def employee_block(employee: dict) -> str:
     return (
         "[source: colaborador]\n"
@@ -88,7 +87,8 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
     user = (
         "TASK: answer\n"
         f"QUESTION: {question}\n"
+        f"DATA E HORA ATUAL: {datetime.now(BRT).isoformat(timespec='seconds')}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
-    return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": MANUAL}, {"role": "user", "content": user}]
