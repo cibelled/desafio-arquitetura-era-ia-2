@@ -1,0 +1,48 @@
+# Collector da Vereda RH: recebe os spans da aplicação, redige dados pessoais e só então exporta
+# para o Jaeger. A decisão está em docs/adr/0005-politica-de-telemetria.md.
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Última barreira, independente do que a aplicação captura:
+  #   1. CPF, com ou sem pontuação;
+  #   2. qualquer número logo depois de "salário";
+  #   3. qualquer valor em reais a partir de mil (os benefícios ficam abaixo disso e continuam legíveis).
+  # error_mode propagate: se a redação falhar, o lote é descartado em vez de seguir sem redação.
+  transform/redact:
+    error_mode: propagate
+    trace_statements:
+      - context: resource
+        statements: &redact_attributes
+          - 'replace_all_patterns(attributes, "value", "\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}", "[CPF REDIGIDO]")'
+          - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio(?:\\s+(?:de|é|é de))?\\s*:?\\s*(?:R\\$$\\s*)?)\\d[\\d.,]*", "$${1}[VALOR REDIGIDO]")'
+          - 'replace_all_patterns(attributes, "value", "\\d{1,3}(?:\\.\\d{3})+,\\d{2}", "[VALOR REDIGIDO]")'
+      - context: spanevent
+        statements: *redact_attributes
+      - context: span
+        statements: *redact_attributes
+      - context: span
+        statements:
+          - 'replace_pattern(name, "\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}", "[CPF REDIGIDO]")'
+          - 'replace_pattern(name, "\\d{1,3}(?:\\.\\d{3})+,\\d{2}", "[VALOR REDIGIDO]")'
+          - 'replace_pattern(status.message, "\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}", "[CPF REDIGIDO]")'
+          - 'replace_pattern(status.message, "\\d{1,3}(?:\\.\\d{3})+,\\d{2}", "[VALOR REDIGIDO]")'
+  batch:
+    timeout: 1s
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/redact, batch]
+      exporters: [otlp/jaeger]
