@@ -42,6 +42,12 @@ cache.put_semantic(question, embedding, response)
 
 Pôr o colaborador na chave resolveria só o primeiro sintoma: o saldo continuaria velho para a própria pessoa.
 
-## Correção e itens da suíte
+## Correção
 
-A completar depois da suíte e dos ADRs.
+Pergunta pessoal não lê nem grava cache de resposta: consulta sempre o sistema de RH. Decisão em [0001](../adr/0001-chave-e-politica-do-cache-de-respostas.md).
+
+## Itens da suíte
+
+- `inc02-saldo-de-cada-um`
+- `inc02-saldo-atualizado-no-rh`
+- `inc02-pessoal-nao-usa-cache-de-politica`

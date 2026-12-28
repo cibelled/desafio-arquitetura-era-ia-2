@@ -38,6 +38,12 @@ for doc_id, title, content, doc_hash in documents:
 
 `app/assistant/main.py`, em `publish_document` e `revoke_document`: nenhum dos dois toca em `answer_cache` ou `semantic_cache`. Por isso um documento alterado também continua com a resposta antiga para perguntas já feitas.
 
-## Correção e itens da suíte
+## Correção
 
-A completar depois da suíte e dos ADRs.
+A reindexação remove trechos órfãos e, na mesma transação, avança a versão da base, que faz parte da chave dos caches. Decisão em [0002](../adr/0002-invalidacao-de-derivados-da-base.md).
+
+## Itens da suíte
+
+- `inc03-revogado-pergunta-repetida`
+- `inc03-revogado-pergunta-nova`
+- `inc03-versao-nova-substitui`

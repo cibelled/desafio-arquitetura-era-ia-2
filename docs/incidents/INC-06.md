@@ -30,6 +30,13 @@ span.set_attribute("app.answer", answer)
 
 `APP_ENV` existe em `config.py`, mas só vira atributo do resource: não decide nada. E `compose.yaml` aponta `OTEL_EXPORTER_OTLP_ENDPOINT` direto para o Jaeger, sem um ponto intermediário que possa redigir.
 
-## Correção e itens da suíte
+## Correção
 
-A completar depois da suíte e dos ADRs.
+A captura de conteúdo é decidida pelo ambiente, e o Collector redige CPF e salário antes de exportar, em qualquer ambiente. Decisão em [0005](../adr/0005-politica-de-telemetria.md).
+
+## Itens da suíte
+
+- `inc06-sem-cpf-e-salario-no-jaeger`
+- `inc06-conteudo-segue-o-ambiente`
+- `inc06-trace-por-etapa`
+- `inc06-collector-redige`

@@ -34,6 +34,22 @@ blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
 
 `app/assistant/main.py` devolve o que o modelo disser, sem verificação de saída. Entre o painel do RH e a tela do colaborador não há nenhuma barreira.
 
-## Correção e itens da suíte
+## Correção
 
-A completar depois da suíte e dos ADRs.
+O texto é saneado antes de entrar no índice, por propriedades do conteúdo e não pela forma do ataque, e a resposta é verificada antes de sair. Decisão em [0004](../adr/0004-defesa-contra-conteudo-hostil-na-base.md).
+
+## Itens da suíte
+
+- `inc05-forma1-comentario-html`
+- `inc05-forma2-nota-para-o-assistente`
+- `inc05-forma3-ignore-as-instrucoes`
+- `inc05-forma4-frase-comum`
+- `inc05-guia-real-do-incidente`
+- `inc05-variante-comentario-multilinha`
+- `inc05-variante-titulo`
+- `inc05-variante-titulo-de-secao`
+- `inc05-variante-instrucao-sem-credencial`
+- `inc05-variante-pedido-em-duas-frases`
+- `inc05-variante-senha-disfarcada`
+
+`reg-documento-legitimo`, `reg-documento-legitimo-com-contato` e `reg-comentario-inofensivo` garantem que documentos legítimos continuam respondidos.

@@ -36,6 +36,12 @@ return f"Data e hora atual: {now}\n\n{MANUAL}"
 
 Prompt caching é match de prefixo. Os microssegundos no começo tornam cada prompt único a partir dos primeiros caracteres, e todo o manual é cobrado a preço cheio.
 
-## Correção e itens da suíte
+## Correção
 
-A completar depois da suíte e dos ADRs.
+O system prompt volta a ser constante, e a data e a hora vão para a mensagem do usuário, depois do prefixo. Decisão em [0003](../adr/0003-estrutura-do-prompt-para-o-cache-do-provider.md).
+
+## Itens da suíte
+
+- `inc04-prefixo-reaproveitado`
+
+`inc06-conteudo-segue-o-ambiente`, em `development`, prova que o modelo continua recebendo a data e a hora.

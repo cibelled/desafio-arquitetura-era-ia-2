@@ -40,6 +40,13 @@ def exact_key(question: str) -> str:
 
 A resposta depende da empresa, e a chave não a contém.
 
-## Correção e itens da suíte
+## Correção
 
-A completar depois da suíte e dos ADRs.
+A empresa passa a fazer parte da chave exata e do filtro do cache semântico. Decisão em [0001](../adr/0001-chave-e-politica-do-cache-de-respostas.md).
+
+## Itens da suíte
+
+- `inc01-vr-boreal-depois-da-estrela`
+- `inc01-pergunta-identica-cache-exato`
+
+`reg-cache-exato-mesma-empresa` e `reg-cache-semantico-mesma-empresa` garantem que o cache continua servindo a mesma empresa.

@@ -27,3 +27,5 @@ Na aplicação recebida, rodados nesta ordem e logo depois de subir com o banco 
 Cada item é uma lista de passos (`ask`, `publish`, `revoke`, `hr_patch`, `provider_reset`, `refresh_kb`), e cada `ask` traz em `expect` o que a resposta, o `origin` e o `/admin/calls` precisam mostrar. Itens do INC-06 usam também um avaliador de `telemetry_checks.py` (`check`), que lê o Jaeger. Ao fim de cada item, a suíte restaura os documentos e o `hr-fake`.
 
 Um item termina em `PASS`, `FAIL` (o assistente errou) ou `ERROR` (o avaliador não conseguiu executar). `ERROR` nunca conta como aprovado.
+
+Itens `seg-*` foram acrescentados depois da tag `v1-baseline`. Eles não têm estado na baseline, e o gate exige que passem.
