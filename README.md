@@ -111,8 +111,8 @@ A baseline, [evals/baselines/v1-baseline.json](evals/baselines/v1-baseline.json)
 
 O workflow [quality-gate](.github/workflows/quality-gate.yml) roda em todo push e pull request. Ele sobe o ambiente, roda o gate em `production` e repete os itens do INC-06 em `development`, onde a captura e a redação são provadas juntas.
 
-- Execução aprovada na `main`: LINK_APROVADA
-- Execução reprovada, num PR que desfaz a correção do INC-01: LINK_REPROVADA
+- Execução aprovada na `main`: https://github.com/cibelled/desafio-arquitetura-era-ia-2/actions/runs/52521971417
+- Execução reprovada, num PR que desfaz a correção do INC-01: https://github.com/cibelled/desafio-arquitetura-era-ia-2/actions/runs/52522110765 (PR #1)
 
 ## Mapa de decisões
 
