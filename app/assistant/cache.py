@@ -18,7 +18,7 @@ def normalize(question: str) -> str:
 
 
 def exact_key(tenant_id: str, kb_version: int, question: str) -> str:
-    parts = [tenant_id, kb_version, config.CHAT_MODEL, normalize(question)]
+    parts = [kb_version, config.CHAT_MODEL, normalize(question)]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
 
 
@@ -52,9 +52,9 @@ def get_semantic(tenant_id: str, kb_version: int, embedding: list[float]) -> dic
         with db.connect() as conn:
             row = conn.execute(
                 "SELECT response, 1 - (embedding <=> %s::vector) AS similarity FROM semantic_cache "
-                "WHERE tenant_id = %s AND kb_version = %s AND model = %s "
+                "WHERE kb_version = %s AND model = %s "
                 "ORDER BY embedding <=> %s::vector LIMIT 1",
-                (vector, tenant_id, kb_version, config.CHAT_MODEL, vector),
+                (vector, kb_version, config.CHAT_MODEL, vector),
             ).fetchone()
         hit = row is not None and row[1] >= config.SEMANTIC_CACHE_THRESHOLD
         span.set_attribute("app.cache.hit", hit)
